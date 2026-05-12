@@ -1,0 +1,199 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  username  String   @unique
+  password  String
+  role      String   @default("admin")
+  email     String?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  posts        Post[]
+  notes        RedBookNote[]
+  accounts     SocialAccount[]
+  aiModels     AiModel[]
+  aiProviders  AiProvider[]
+  notePublishLogs NotePublishLog[]
+  subscriptions Subscription[]
+
+  @@map("users")
+}
+
+model Subscription {
+  id          Int      @id @default(autoincrement())
+  userId      Int      @map("user_id")
+  tier        String                                    // trial | vip | svip
+  expiresAt   DateTime @map("expires_at")
+  isActive    Boolean  @default(true) @map("is_active")
+  paymentRef  String?  @map("payment_ref")              // 支付宝 out_trade_no
+  source      String   @default("manual")               // trial | alipay | manual
+  amount      Float?                                    // 实付金额（元）
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isActive, expiresAt])
+  @@index([paymentRef])
+  @@map("subscriptions")
+}
+
+model Post {
+  id          Int      @id @default(autoincrement())
+  userId      Int      @map("user_id")
+  title       String
+  content     String   @default("")
+  contentType String   @default("text") @map("content_type")
+  mediaUrls   String   @default("[]") @map("media_urls")
+  coverUrl    String?  @map("cover_url")
+  status      Int      @default(0)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  user        User         @relation(fields: [userId], references: [id])
+  publishLogs PublishLog[]
+
+  @@index([userId])
+  @@index([status])
+  @@index([createdAt])
+  @@map("posts")
+}
+
+model RedBookNote {
+  id             Int      @id @default(autoincrement())
+  userId         Int      @default(1) @map("user_id")
+  noteUrl        String   @map("note_url")
+  title          String   @default("")
+  nickname       String   @default("") @map("nickname")
+  imageUrl       String   @default("") @map("image_url")
+  desc           String   @default("") @map("desc")
+  likedCount     Int      @default(0) @map("liked_count")
+  collectedCount Int      @default(0) @map("collected_count")
+  commentCount   Int      @default(0) @map("comment_count")
+  shareCount     Int      @default(0) @map("share_count")
+  gImage         String   @default("") @map("g_image")
+  gxWenan        String   @default("") @map("gx_wenan")
+  fxWenan        String   @default("") @map("fx_wenan")
+  prompt         String   @default("") @map("prompt")
+  createTime     String   @default("") @map("create_time")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  user        User             @relation(fields: [userId], references: [id])
+  publishLogs NotePublishLog[]
+
+  @@unique([userId, noteUrl])
+  @@index([userId])
+  @@index([nickname])
+  @@index([createdAt])
+  @@map("redbook_notes")
+}
+
+model SocialAccount {
+  id          Int      @id @default(autoincrement())
+  userId      Int      @default(1) @map("user_id")
+  name        String
+  platform    String   @default("xiaohongshu")
+  avatar      String   @default("")
+  status      String   @default("active")
+  remark      String   @default("")
+  cookies     String   @default("")
+  mainCookies String   @default("") @map("main_cookies")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  user        User             @relation(fields: [userId], references: [id])
+  publishLogs NotePublishLog[]
+
+  @@index([userId])
+  @@map("social_accounts")
+}
+
+model AiProvider {
+  userId    Int      @map("user_id")
+  provider  String
+  name      String   @default("")
+  apiKey    String   @default("") @map("api_key")
+  apiSecret String   @default("") @map("api_secret")
+  endpoint  String   @default("")
+  extras    String   @default("{}")
+  isHidden  Boolean  @default(false) @map("is_hidden")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user      User     @relation(fields: [userId], references: [id])
+
+  @@id([userId, provider])
+  @@index([userId])
+  @@map("ai_providers")
+}
+
+model AiModel {
+  id           Int      @id @default(autoincrement())
+  userId       Int      @default(1) @map("user_id")
+  name         String
+  modelType    String   @default("llm") @map("model_type")
+  provider     String   @default("openai")
+  modelId      String   @default("") @map("model_id")
+  apiKey       String   @default("") @map("api_key")
+  apiSecret    String   @default("") @map("api_secret")
+  endpoint     String   @default("")
+  capabilities String   @default("{}")
+  extras       String   @default("{}")
+  isDefault    Boolean  @default(false) @map("is_default")
+  isEnabled    Boolean  @default(true) @map("is_enabled")
+  config       String   @default("{}")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  user         User     @relation(fields: [userId], references: [id])
+
+  @@index([userId, modelType])
+  @@index([userId, modelType, isDefault])
+  @@map("ai_models")
+}
+
+model PublishLog {
+  id           Int      @id @default(autoincrement())
+  postId       Int      @map("post_id")
+  action       String
+  status       String
+  errorMessage String?  @map("error_message")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@index([postId])
+  @@index([createdAt])
+  @@map("publish_logs")
+}
+
+model NotePublishLog {
+  id           Int      @id @default(autoincrement())
+  userId       Int      @default(1) @map("user_id")
+  noteId       Int      @map("note_id")
+  accountId    Int      @map("account_id")
+  accountName  String   @default("") @map("account_name")
+  noteTitle    String   @default("") @map("note_title")
+  status       String   @default("pending")
+  errorMessage String   @default("") @map("error_message")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  user    User          @relation(fields: [userId], references: [id])
+  note    RedBookNote   @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  account SocialAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([noteId])
+  @@index([accountId])
+  @@index([status])
+  @@index([createdAt])
+  @@map("note_publish_logs")
+}

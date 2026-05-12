@@ -1,0 +1,106 @@
+{
+  "name": "redbook-desktop",
+  "version": "1.0.17",
+  "private": true,
+  "description": "Redbook 桌面客户端",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder",
+    "dist": "electron-builder --win"
+  },
+  "devDependencies": {
+    "electron": "^31.7.7",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.redbook.desktop",
+    "productName": "Redbook",
+    "asar": false,
+    "files": [
+      "main.js",
+      "preload.js",
+      "loading.html",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../server/dist",
+        "to": "server/dist"
+      },
+      {
+        "from": "../server/prisma",
+        "to": "server/prisma",
+        "filter": [
+          "**/*",
+          "!dev.db-journal"
+        ]
+      },
+      {
+        "from": "../server/node_modules",
+        "to": "server/node_modules"
+      },
+      {
+        "from": "../server/package.json",
+        "to": "server/package.json"
+      },
+      {
+        "from": "../web/dist",
+        "to": "web/dist"
+      },
+      {
+        "from": "F:/new/MediaCrawler-main",
+        "to": "MediaCrawler",
+        "filter": [
+          "**/*",
+          "!**/__pycache__/**",
+          "!**/.git/**",
+          "!**/.github/**",
+          "!**/.idea/**",
+          "!**/.pytest_cache/**",
+          "!browser_data/**",
+          "!data/**",
+          "!docs/**",
+          "!temp_debug.txt"
+        ]
+      },
+      {
+        "from": "C:/Users/Administrator/AppData/Roaming/uv/python/cpython-3.11.14-windows-x86_64-none",
+        "to": "python311"
+      }
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "deleteAppDataOnUninstall": false,
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico"
+    },
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "publish": [
+      {
+        "provider": "generic",
+        "url": "http://154.12.39.65/redbook-updates/",
+        "channel": "latest"
+      }
+    ]
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.3"
+  }
+}

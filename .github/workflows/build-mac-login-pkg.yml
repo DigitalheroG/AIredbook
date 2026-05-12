@@ -1,0 +1,76 @@
+name: Build Mac Login Helper PKG
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'build/xhs_login_main.py'
+      - 'build/mac-pkg/**'
+      - '.github/workflows/build-mac-login-pkg.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build-pkg:
+    runs-on: macos-13
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install build deps
+        working-directory: build/mac-pkg
+        run: |
+          python -m pip install --upgrade pip
+          pip install pyinstaller playwright requests
+
+      - name: Sync source file
+        run: |
+          # mac-pkg 里的 xhs_login.py 跟 build/xhs_login_main.py 应当同步
+          cp build/xhs_login_main.py build/mac-pkg/xhs_login.py
+          echo "Synced xhs_login.py"
+
+      - name: PyInstaller build .app
+        working-directory: build/mac-pkg
+        run: |
+          pyinstaller xhs_login_mac.spec --clean --noconfirm
+          ls -la dist/
+          ls -la dist/XhsLogin.app/Contents/MacOS/
+
+      - name: pkgbuild create .pkg
+        working-directory: build/mac-pkg
+        run: |
+          chmod -R +x dist/XhsLogin.app/Contents/MacOS/
+          # 单独把 .app 提到独立目录给 pkgbuild --root 用
+          mkdir -p pkg_root
+          cp -R dist/XhsLogin.app pkg_root/
+          pkgbuild \
+            --root pkg_root \
+            --identifier com.redbook.xhslogin.installer \
+            --version 1.0.0 \
+            --install-location /Applications \
+            XhsLogin-Installer.pkg
+          ls -lah XhsLogin-Installer.pkg
+
+      - name: Upload PKG artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: xhs-login-mac-pkg
+          path: build/mac-pkg/XhsLogin-Installer.pkg
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload .app artifact (备份用)
+        uses: actions/upload-artifact@v4
+        with:
+          name: xhs-login-mac-app
+          path: build/mac-pkg/dist/XhsLogin.app
+          if-no-files-found: error
+          retention-days: 30

@@ -1,0 +1,56 @@
+// 默认 SQLite（启动即用）。
+// 切到 MySQL：把 provider 改成 "mysql"，DATABASE_URL 改成 mysql://...，重跑 prisma migrate
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  username  String   @unique
+  email     String?
+  password  String   // bcrypt hash
+  role      String   @default("user")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  subscriptions Subscription[]
+  devices       Device[]
+
+  @@map("users")
+}
+
+model Subscription {
+  id          Int      @id @default(autoincrement())
+  userId      Int      @map("user_id")
+  tier        String   // trial | vip | svip
+  expiresAt   DateTime @map("expires_at")
+  isActive    Boolean  @default(true) @map("is_active")
+  paymentRef  String?  @map("payment_ref") // 支付平台订单号
+  source      String   @default("manual")  // trial | alipay | manual
+  createdAt   DateTime @default(now())     @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isActive, expiresAt])
+  @@map("subscriptions")
+}
+
+model Device {
+  id          Int      @id @default(autoincrement())
+  userId      Int      @map("user_id")
+  machineId   String   @map("machine_id")     // CPU+MAC hash
+  deviceName  String?  @map("device_name")
+  lastSeenAt  DateTime @default(now()) @map("last_seen_at")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, machineId])
+  @@index([userId])
+  @@map("devices")
+}

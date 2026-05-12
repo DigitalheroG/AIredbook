@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <title>Redbook 启动中</title>
+  <style>
+    html, body { height: 100%; margin: 0; }
+    body {
+      display: flex; align-items: center; justify-content: center;
+      font-family: "Microsoft YaHei", "Segoe UI", sans-serif;
+      background: #fafafa; color: #333;
+    }
+    .box { text-align: center; }
+    .spinner {
+      width: 48px; height: 48px; margin: 0 auto 16px;
+      border: 4px solid #eee; border-top-color: #ff2741;
+      border-radius: 50%; animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <div class="spinner"></div>
+    <div>正在启动本地服务...</div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,136 @@
+.worktrees/
+.claude/
+
+# dependencies
+node_modules/
+
+# build output
+dist/
+**/dist/
+auth-server/data/
+
+# environment variables
+.env
+.env.local
+.env.*.local
+
+# logs
+*.log
+dev-*.log
+build.log
+latest-server.log
+
+# uploads / temp
+server/uploads/
+temp/
+temp_*
+temp.*
+nul
+
+# zip / installers
+*.zip
+*.exe
+*.dmg
+*.AppImage
+
+# SQLite database
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Mac
+.DS_Store
+**/.DS_Store
+
+# IDE
+.vscode/
+.idea/
+
+# Python / MediaCrawler 临时
+__pycache__/
+*.pyc
+.venv/
+.uv/
+
+# 大临时文件
+*.png.tmp
+temp_*.png
+temp_*.mp4
+*.flac
+*.mp3
+*.mp4
+*.gif
+*.webp
+
+# 大目录
+desktop/build/
+ai-shortdrama-logs-*.txt
+
+# build/ 是仓库代码（spec、workflow 引用的源文件），但产物 ignore
+build/build/
+build/dist/
+build/mac-pkg/build/
+build/mac-pkg/dist/
+build/mac-pkg/pkg_root/
+build/mac-pkg/*.pkg
+build/xhs_login.exe
+build/__pycache__/
+build/mac/.venv/
+
+# 本地运维脚本（含服务器 root 密码 / SSH 凭据，绝对不上 GitHub）
+deploy.py
+deploy-*.py
+deploy_*.py
+fix*.py
+fix-*.py
+fix_*.py
+check_app.py
+check-*.py
+check_*.py
+restart-backend.py
+restart_*.py
+reinstall_*.py
+quick-restart-*.py
+read-log.py
+get-log.py
+get-failed-logs.*
+cookie_helper.py
+setup_ssl_nginx.py
+remote_browser.py
+test-workflow-api.py
+test-crawler-fix.py
+test-*.py
+verify-*.py
+verify-crawler-fix.py
+simple-*.py
+simple-check-backend.py
+simple-check-server.py
+upload-env.py
+upload-only.py
+upload-*.py
+get-nginx-config.py
+ssh-commands.txt
+auth-server/data/
+
+# 密钥目录（已有 keys/*.txt，再加一层防御）
+keys/
+**/keys/
+*.pem
+*.ppk
+*_rsa
+*_rsa.pub
+
+# 其它运行时文件
+nul
+redbook.txt
+redbook-design.pen
+*.tsbuildinfo
+proxy-config.json
+webhook-debug.log
+test-results/
+playwright-report/
+
+# alipay keys
+keys/*.txt
+keys/*.pem

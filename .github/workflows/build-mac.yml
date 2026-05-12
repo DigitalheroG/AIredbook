@@ -1,0 +1,110 @@
+name: Build Mac DMG
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version tag (e.g. 1.0.18)'
+        required: false
+        default: ''
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  build-mac:
+    runs-on: macos-13
+    timeout-minutes: 60
+
+    strategy:
+      matrix:
+        arch: [x64, arm64]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node 18
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+          cache-dependency-path: |
+            server/package-lock.json
+            web/package-lock.json
+            desktop/package-lock.json
+
+      - name: Install server deps
+        working-directory: server
+        run: npm install --no-audit --no-fund
+
+      - name: Generate Prisma client (mac)
+        working-directory: server
+        run: npx prisma generate
+        env:
+          DATABASE_URL: 'file:./prisma/dev.db'
+
+      - name: Build server
+        working-directory: server
+        run: npm run build
+
+      - name: Install web deps & build
+        working-directory: web
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
+
+      - name: Install desktop deps
+        working-directory: desktop
+        run: npm install --no-audit --no-fund
+
+      - name: Prepare mac extraResources
+        run: |
+          # Mac 版本不打包 MediaCrawler / Python311 / ms-playwright（跨平台编译太复杂）
+          # 替换 desktop/package.json 里的 Windows 路径，只保留通用部分
+          node -e "
+            const fs = require('fs');
+            const p = JSON.parse(fs.readFileSync('desktop/package.json','utf8'));
+            p.build.extraResources = p.build.extraResources.filter(r =>
+              !r.from.includes('MediaCrawler')
+              && !r.from.includes('python311')
+              && !r.from.includes('ms-playwright')
+              && !r.from.includes('uv')
+              && !r.from.toLowerCase().includes('appdata')
+              && !r.from.toLowerCase().includes('localappdata')
+            );
+            p.build.mac = {
+              icon: 'build/icon.ico',
+              category: 'public.app-category.productivity',
+              target: [
+                { target: 'dmg', arch: ['${{ matrix.arch }}'] },
+                { target: 'zip', arch: ['${{ matrix.arch }}'] },
+              ],
+              hardenedRuntime: false,
+              gatekeeperAssess: false,
+              identity: null,
+            };
+            fs.writeFileSync('desktop/package.json', JSON.stringify(p, null, 2));
+            console.log('mac extraResources kept:', p.build.extraResources.map(r=>r.from));
+          "
+
+      - name: Build Mac DMG (${{ matrix.arch }})
+        working-directory: desktop
+        run: npx electron-builder --mac --${{ matrix.arch }} --publish never
+        env:
+          # 不签名 不公证
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: redbook-mac-${{ matrix.arch }}
+          path: |
+            desktop/dist/*.dmg
+            desktop/dist/*.zip
+            desktop/dist/latest-mac.yml
+          if-no-files-found: error
+          retention-days: 30
